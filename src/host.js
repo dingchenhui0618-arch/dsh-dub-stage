@@ -167,6 +167,7 @@ export function apply(ctx, config) {
   const history = []
   let latest = null
   let mounted = true
+  let panelState = 'unavailable'
 
   ctx.effect(function () {
     mounted = true
@@ -200,6 +201,7 @@ export function apply(ctx, config) {
       stats: stats,
       latest: latest,
       history: history.slice().reverse(),
+      panel: panelState,
       safety: {
         applyRequiresConfirm: true,
         dryRunByDefault: true,
@@ -243,9 +245,9 @@ export function apply(ctx, config) {
     }
   }
 
-  async function execute(raw) {
+  async function execute(raw, signal) {
     try {
-      const report = await runStage(requestFromInput(raw))
+      const report = await runStage(Object.assign({}, requestFromInput(raw), signal === undefined ? {} : { signal: signal }))
       if (mounted) store(report)
       return report
     } catch (error) {
@@ -309,9 +311,9 @@ export function apply(ctx, config) {
           locations: typeof input === 'string' ? [{ path: input }] : undefined,
         }
       },
-      execute: async function (args) {
+      execute: async function (args, exec) {
         try {
-          return await execute(args)
+          return await execute(args, exec === undefined || exec === null ? undefined : exec.signal)
         } catch (error) {
           if (error instanceof StageError) {
             const suffix = error.details === undefined ? '' : ' ' + JSON.stringify(error.details)
@@ -405,10 +407,16 @@ export function apply(ctx, config) {
           }
         },
       })
+      panelState = 'ok'
     } catch (error) {
       dispose = undefined
+      panelState = 'unavailable'
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[dsh-dub-stage] 面板路由注册失败，面板不可用；dub_stage 工具仍然可用', error)
+      }
     }
     return function () {
+      panelState = 'unavailable'
       if (typeof dispose === 'function') dispose()
     }
   })

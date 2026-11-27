@@ -208,6 +208,20 @@ test('面板能渲染出报告主体且不抛异常', () => {
   assert.match(text, /占位试听轨/)
 })
 
+test('估算轨的电平显示成 — 而不是「静音」', () => {
+  const state = fakeState()
+  state.latest.tracks[0].stats = Object.assign({}, state.latest.tracks[0].stats, {
+    estimated: true,
+    rmsDbfs: null,
+    peakDbfs: null,
+    loudnessDbfs: null,
+    crestDb: null,
+  })
+  const text = textOf(client.DubStageView({ initial: state }))
+  assert.ok(text.includes('——'), '估算态的 RMS / 峰值两格都显示破折号')
+  assert.ok(text.includes('2.6s——'), '时长后面直接跟两个破折号，而不是「静音」')
+})
+
 test('没跑过时给出空状态而不是空白面板', () => {
   const text = textOf(client.DubStageView({ initial: Object.assign(fakeState(), { latest: null, history: [] }) }))
   assert.match(text, /还没有跑过/)

@@ -79,6 +79,7 @@ out/S01/E01/第1集-第2场.txt/...
 - 相对目录逐段镜像，多集不会压平到同一个目录。
 - 原始文件名的每一段（含扩展名）逐字保留在包目录名里；`--layout stem` 去掉扩展名（更好看，但信息量少一截）。
 - 轨文件是 `<角色>-<情绪>.wav`，非法字符替换为 `_`，重名自动加 `-2` 后缀并留 warning。
+- 两个台词本清洗后落到同一个包目录名时（例如 stem 布局下的 `A.md` / `A.txt`），第二个包目录自动加 `-2` 后缀并留 warning，不会静默互相覆盖。
 - 输出目录**不能等于输入**；默认也不能在输入目录里面。确实要原地交付就加 `--in-place --layout stem`（`mirror` 会创建与源文件同名的目录，同一目录下不能同时有同名文件与目录，所以不允许）。
 - 重复落盘不会删你目录里的旧文件；计划外的 wav 会变成 warning 列出来。
 
@@ -86,7 +87,7 @@ out/S01/E01/第1集-第2场.txt/...
 
 **默认就是 dry-run**：解析、分轨、渲染到内存，打印每一条轨的**绝对路径**、时长、RMS、峰值，一个字节都不写。
 
-- 只有 `apply: true` / `--apply` 才落盘；写 `<目标>.part` 校验通过后 rename，失败会删掉 `.part`。
+- 只有 `apply: true` / `--apply` 才落盘；写 `<目标>.part` 校验通过后 rename 覆盖，失败会删掉 `.part`。dry-run 不写、也不删任何文件（包括上一次留下的 `.part`）。
 - `--report <文件>` 会写文件，所以**必须同时给 `--apply`**，否则报错。
 - 内置引擎在 dry-run 里也会真的合成（纯 CPU、无副作用），所以统计是**量出来的**，不是估的。
 - 外部命令引擎在 dry-run 里**不执行**（执行即副作用），那一轮统计会标 `estimated: true`，落盘后才有真实数字。
@@ -173,7 +174,7 @@ out/S01/E01/第1集-第2场.txt/...
 
 ```sh
 node scripts/build.mjs   # 零依赖构建，产出 lib/（src/ 改完必须重新 build）
-node --test              # 138 个测试
+node --test              # 144 个测试
 node scripts/preview-panel.mjs          # 用真实 dry-run 的报告渲染面板预览
 node scripts/screenshot.mjs docs/panel-preview.html docs/panel.png 1048
 node scripts/preflight.mjs              # 推送前三步检查：密钥扫描 / .gitignore / 无关文件（CI 也跑密钥扫描）

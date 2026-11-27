@@ -65,54 +65,54 @@ test('外部命令引擎 dry-run 不安全，必须落盘才有真实数据', ()
   assert.equal(engine.dryRunSafe, false)
 })
 
-test('外部命令写出 16 kHz 的 WAV，插件照实读回', () => {
+test('外部命令写出 16 kHz 的 WAV，插件照实读回', async () => {
   const engine = commandEngine(fakeTts, ['--text', '{text}', '--voice', '{voice}', '--out', '{out}'])
   const dir = makeTempDir()
   const partPath = join(dir, 'track.wav.part')
-  const rendered = engine.render(makeTrack({ lines: ['一杯热豆浆。'] }), { partPath: partPath })
+  const rendered = await engine.render(makeTrack({ lines: ['一杯热豆浆。'] }), { partPath: partPath })
   assert.equal(rendered.format.sampleRate, 16000)
   assert.equal(rendered.format.channels, 1)
   assert.ok(rendered.bytes.length > 44)
   assert.ok(rendered.samples.length > 0)
 })
 
-test('外部命令退出码非 0 -> ENGINE_FAILED，并带上 stderr 尾部', () => {
+test('外部命令退出码非 0 -> ENGINE_FAILED，并带上 stderr 尾部', async () => {
   const engine = commandEngine('-e', ['process.stderr.write(\'坏了\\n\');process.exit(3)', '{out}'])
   const dir = makeTempDir()
-  assert.throws(
-    () => engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
+  await assert.rejects(
+    engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
     (error) => error.code === 'ENGINE_FAILED' && /退出码 3/.test(error.message) && /坏了/.test(error.message),
   )
 })
 
-test('外部命令没写出 {out} -> ENGINE_NO_OUTPUT', () => {
+test('外部命令没写出 {out} -> ENGINE_NO_OUTPUT', async () => {
   const engine = commandEngine('-e', ['process.exit(0)', '{out}'])
   const dir = makeTempDir()
-  assert.throws(
-    () => engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
+  await assert.rejects(
+    engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
     (error) => error.code === 'ENGINE_NO_OUTPUT',
   )
 })
 
-test('外部命令写出非 WAV -> ENGINE_BAD_WAV', () => {
+test('外部命令写出非 WAV -> ENGINE_BAD_WAV', async () => {
   const engine = commandEngine('-e', ['require(\'fs\').writeFileSync(process.argv[1],\'this is not a wav\')', '{out}'])
   const dir = makeTempDir()
-  assert.throws(
-    () => engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
+  await assert.rejects(
+    engine.render(makeTrack({}), { partPath: join(dir, 'x.wav.part') }),
     (error) => error.code === 'ENGINE_BAD_WAV',
   )
 })
 
-test('外部命令没有落地路径时拒绝执行', () => {
+test('外部命令没有落地路径时拒绝执行', async () => {
   const engine = commandEngine(fakeTts, ['--text', '{text}', '--out', '{out}'])
-  assert.throws(() => engine.render(makeTrack({}), {}), (error) => error.code === 'ENGINE_TARGET')
+  await assert.rejects(engine.render(makeTrack({}), {}), (error) => error.code === 'ENGINE_TARGET')
 })
 
 test('不认识的引擎名报 ENGINE_UNKNOWN', () => {
   assert.throws(() => createEngine({ kind: 'magic' }), (error) => error.code === 'ENGINE_UNKNOWN')
 })
 
-test('模板里的 {character} / {emotion} / {lines} 会传进去', () => {
+test('模板里的 {character} / {emotion} / {lines} 会传进去', async () => {
   const script = [
     "const fs=require('fs')",
     'const out=process.argv[1]',
@@ -128,8 +128,8 @@ test('模板里的 {character} / {emotion} / {lines} 会传进去', () => {
   const dir = makeTempDir()
   const partPath = join(dir, 'meta.wav.part')
   // 故意写坏 WAV：占位符传没传对由旁边那个 .meta 文件证明。
-  assert.throws(
-    () => engine.render(makeTrack({ character: '林婉', emotion: '愤怒', lines: ['一', '二'] }), { partPath: partPath }),
+  await assert.rejects(
+    engine.render(makeTrack({ character: '林婉', emotion: '愤怒', lines: ['一', '二'] }), { partPath: partPath }),
     (error) => error.code === 'ENGINE_BAD_WAV',
   )
   assert.equal(readFileSync(partPath + '.meta', 'utf8'), '林婉|愤怒|2')

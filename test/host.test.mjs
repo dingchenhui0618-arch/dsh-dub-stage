@@ -170,6 +170,7 @@ test('GET /state 返回版本、默认值与空历史', async () => {
   assert.equal(response.json.latest, null)
   assert.deepEqual(response.json.history, [])
   assert.equal(response.json.safety.dryRunByDefault, true)
+  assert.equal(response.json.panel, 'ok')
 })
 
 test('GET /health 是给脚本探活用的小接口', async () => {

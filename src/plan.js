@@ -54,6 +54,18 @@ function joinRel(dir, name) {
   return dir.length === 0 ? name : dir + '/' + name
 }
 
+/** 包目录名的比较键：Windows 上大小写不敏感，最终落盘会真的撞在一起。 */
+function packageKey(packageRel) {
+  return process.platform === 'win32' ? packageRel.toLowerCase() : packageRel
+}
+
+/** 在扩展名前面加 `-2`：`A` -> `A-2`，`第1集.md` -> `第1集-2.md`。 */
+function withSuffix(name, suffix) {
+  const ext = posixExtname(name)
+  const stem = ext.length > 0 ? name.slice(0, -ext.length) : name
+  return sanitizeComponent(stem) + '-' + String(suffix) + ext
+}
+
 /** 输出目录名：mirror 保留完整原名（含扩展名），stem 去掉扩展名。 */
 export function packageDirName(sourceRel, layout) {
   const base = posixBasename(sourceRel)
@@ -77,20 +89,39 @@ export function buildPlan(sources, options) {
   const packages = []
   const tracks = []
   const warnings = []
+  const usedPackages = new Map()
 
   for (const source of sources) {
     const relPath = String(source.path || '')
     const parsed = source.parsed || { lines: [], warnings: [], stats: {} }
     const dir = posixDirname(relPath)
-    const packageName = packageDirName(relPath, layout)
-    const packageRel = joinRel(dir, packageName)
-    if (layout === 'mirror' && packageName !== posixBasename(relPath)) {
+    const rawName = packageDirName(relPath, layout)
+    if (layout === 'mirror' && rawName !== posixBasename(relPath)) {
       warnings.push({
         source: relPath,
         line: 0,
-        message: '原文件名含文件系统不允许的字符，包目录名已替换为「' + packageName + '」',
+        message: '原文件名含文件系统不允许的字符，包目录名已替换为「' + rawName + '」',
       })
     }
+
+    // 两个台词本可能清洗 / 去扩展名后落到同一个包目录（`A.md` + `A.txt`，或只差
+    // 一个空格的两个文件名）。静默覆盖会直接丢交付物，所以在这里加后缀并留 warning。
+    let packageName = rawName
+    let packageRel = joinRel(dir, packageName)
+    let suffix = 1
+    while (usedPackages.has(packageKey(packageRel))) {
+      suffix += 1
+      packageName = withSuffix(rawName, suffix)
+      packageRel = joinRel(dir, packageName)
+    }
+    if (suffix > 1) {
+      warnings.push({
+        source: relPath,
+        line: 0,
+        message: '与另一个台词本映射到同一个包目录名，已改成「' + packageName + '」以免互相覆盖',
+      })
+    }
+    usedPackages.set(packageKey(packageRel), relPath)
 
     const groups = new Map()
     for (const line of parsed.lines) {

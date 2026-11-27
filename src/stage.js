@@ -161,10 +161,20 @@ function loadVoices(path, cwd) {
 
 function writeAtomic(target, bytes) {
   const part = target + '.part'
-  mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(part, bytes)
-  rmSync(target, { force: true })
-  renameSync(part, target)
+  try {
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(part, bytes)
+    // rename 直接覆盖目标：Windows 上 MoveFileEx 带 REPLACE_EXISTING，不需要先删。
+    // 先删会制造「旧文件已删、新文件还没到」的窗口，崩溃时两边都没了。
+    renameSync(part, target)
+  } catch (error) {
+    try {
+      rmSync(part, { force: true })
+    } catch (inner) {
+      // 清理失败不该盖住真正的错误。
+    }
+    throw new StageError(CODES.WRITE_FAILED, '写文件失败：' + target + '（' + String((error && error.message) || error) + '）')
+  }
 }
 
 function dbfsFromLinear(linear) {
@@ -388,18 +398,15 @@ export async function runStage(options) {
       let rendered
       try {
         if (apply) mkdirSync(dirname(absPath), { recursive: true })
-        rendered = engine.render(track, { partPath: partPath, signal: settings.signal })
+        rendered = await engine.render(track, { partPath: partPath, signal: settings.signal })
         stats = statsOf(rendered, false)
         format = rendered.format
         bytes = rendered.bytes.length
         if (apply) {
           if (engine.kind === 'formant') writeFileSync(partPath, rendered.bytes)
-          rmSync(absPath, { force: true })
           renameSync(partPath, absPath)
           wrote = true
           written.push(absPath)
-        } else if (existsSync(partPath)) {
-          rmSync(partPath, { force: true })
         }
       } catch (error) {
         try {
@@ -595,8 +602,10 @@ export function renderReportText(report, options) {
   for (const absPath of shown) {
     const track = trackByPath.get(absPath)
     if (track !== undefined) {
-      const marks = track.stats.estimated === true ? '（估算）' : ''
-      lines.push('  [轨] ' + absPath + '  ' + formatDuration(track.stats.durationMs) + ' · RMS ' + formatDbfs(track.stats.rmsDbfs) + ' · 峰值 ' + formatDbfs(track.stats.peakDbfs) + marks)
+      const level = track.stats.estimated === true
+        ? 'RMS — · 峰值 —（估算，落盘后才有真实电平）'
+        : 'RMS ' + formatDbfs(track.stats.rmsDbfs) + ' · 峰值 ' + formatDbfs(track.stats.peakDbfs)
+      lines.push('  [轨] ' + absPath + '  ' + formatDuration(track.stats.durationMs) + ' · ' + level)
     } else {
       lines.push('  [单] ' + absPath)
     }

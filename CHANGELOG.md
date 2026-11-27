@@ -20,5 +20,5 @@
 - 面板落盘两步确认；路由只接受回环 + 同源 + `x-dsh-dub-stage: 1`。
 - 零依赖构建（`scripts/build.mjs`）、`cordis.patch.yml`、host/client 双半区、CI（ubuntu +
   windows × node 22/24，含密钥扫描与 CLI smoke）。
-- 测试 138 个：解析、音色、分轨与路径、WAV 编解码、统计口径、合成确定性、dry-run/落盘/
+- 测试 144 个：解析、音色、分轨与路径、WAV 编解码、统计口径、合成确定性、dry-run/落盘/
   路径安全、命令模板与失败路径、CLI 退出码、host 工具与路由、client 视图。

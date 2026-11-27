@@ -29,13 +29,14 @@ does not do. It was read from `src/host.js`, `src/stage.js`, `src/engine.js` and
 
 ## 写什么
 
-- **只有 `apply: true` 才写**。默认 dry-run 一个字节都不写；`--report` 因为会写文件，
+- **只有 `apply: true` 才写**。默认 dry-run 一个字节都不写、也不删任何文件；`--report` 因为会写文件，
   在 dry-run 里会被拒绝（`REPORT_NEEDS_APPLY`）。
-- 只写 `output` 目录，且每个目标都经过 `safeJoin` 校验（跑出根外直接 `ESCAPES_OUTPUT`）。
-- 写 `<目标>.part` 再 rename；失败会删掉 `.part`，不留半截交付物。
-- **不删除任何用户文件**。重复落盘时包目录里计划外的 wav 只在报告里 warning，不会被清理。
-- 会在 `$TMP` 下用系统临时目录（外部命令引擎的中间产物由 `{out}` 决定，落在交付目录里的
-  `.part`，不是系统临时目录）。
+- 写 WAV 与交付单时，每个目标都经过 `safeJoin` 校验（跑出 `output` 根外直接 `ESCAPES_OUTPUT`）。
+  **唯一例外**是 `--report <路径>`：那个路径是你自己显式给的文件，CLI 直接写它，不受 `output` 约束。
+- 每个文件先写 `<目标>.part` 再 rename 覆盖（Windows 的 MoveFileEx 带 REPLACE_EXISTING，不需要先删），
+  所以目标要么是旧内容、要么是新内容，不会出现半截；失败会清掉自己的 `.part`。
+- **不删除任何用户文件**。重复落盘时包目录里计划外的 wav 只在报告里 warning，不会被清理；
+  唯一会被删的是本次运行自己产生的 `.part` 中间文件。
 
 ## 外部命令（`--engine command`）
 

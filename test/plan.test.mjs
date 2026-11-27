@@ -99,6 +99,25 @@ test('一条台词都没有时计划为空，但保留台词本计数', () => {
   assert.equal(plan.totals.tracks, 0)
 })
 
+test('两个台词本映射到同一个包目录名时加后缀，不互相覆盖', () => {
+  const plan = planOf({
+    'S01/第1集  第1场.md': '【林婉/愤怒】一',
+    'S01/第1集 第1场.md': '【陈默/冷漠】二',
+  })
+  assert.equal(plan.packages.length, 2)
+  assert.notEqual(plan.packages[0].packageRel, plan.packages[1].packageRel)
+  assert.equal(plan.packages[1].packageName, '第1集 第1场-2.md')
+  assert.ok(plan.warnings.some((warning) => /包目录名/.test(warning.message)))
+  assert.equal(new Set(plan.tracks.map((track) => track.relPath)).size, plan.tracks.length)
+})
+
+test('stem 布局下 A.md 与 A.txt 也加后缀', () => {
+  const plan = planOf({ 'A.md': '【林婉/愤怒】一', 'A.txt': '【陈默/冷漠】二' }, { layout: 'stem' })
+  assert.deepEqual(plan.packages.map((pack) => pack.packageName), ['A', 'A-2'])
+  assert.deepEqual(plan.tracks.map((track) => track.relPath), ['A/林婉-愤怒.wav', 'A-2/陈默-冷漠.wav'])
+  assert.ok(plan.warnings.some((warning) => /以免互相覆盖/.test(warning.message)))
+})
+
 test('轨 id 在同一份报告里唯一', () => {
   const plan = planOf({
     'a.md': '【林婉/愤怒】一\n【陈默/冷漠】二',

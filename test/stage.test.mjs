@@ -1,6 +1,6 @@
 // 编排层：dry-run 绝不落盘、--apply 才写、路径安全、失败不留半截文件。
 import { strict as assert } from 'node:assert'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { discoverSources, runStage, renderReportText, safeJoin } from '../src/stage.js'
@@ -85,6 +85,20 @@ test('--apply 写出完整目录树、可解码的 WAV 和交付单', async () =
   assert.match(sheet, /林婉-愤怒\.wav/)
   assert.match(sheet, /2026-11-27T05:30:00\.000Z/)
   assert.match(sheet, /台词与轨对照/)
+})
+
+test('dry-run 一个字节都不碰：输出目录里已有的 .part 不会被清掉', async () => {
+  const root = scriptTree()
+  const output = join(makeTempDir(), 'delivery')
+  const packageDir = join(output, 'S01', 'E01', '第1集-第1场.md')
+  mkdirSync(packageDir, { recursive: true })
+  const stale = join(packageDir, '林婉-愤怒.wav.part')
+  writeFileSync(stale, '上次运行留下的半成品', 'utf8')
+
+  const report = await runStage({ input: root, output: output, cwd: root, now: FIXED_NOW })
+  assert.equal(report.mode, 'dry-run')
+  assert.equal(existsSync(stale), true, 'dry-run 不能删任何已有文件')
+  assert.equal(readFileSync(stale, 'utf8'), '上次运行留下的半成品')
 })
 
 test('同样的输入跑两次得到同样的统计（确定性）', async () => {
@@ -190,6 +204,9 @@ test('外部命令引擎 dry-run 不执行、不建目录、统计标成估算',
     assert.equal(track.stats.rmsDbfs, null)
     assert.ok(track.stats.durationMs > 0)
   }
+  const text = renderReportText(report)
+  assert.match(text, /RMS — · 峰值 —/)
+  assert.doesNotMatch(text, /RMS 静音/)
 })
 
 test('外部命令失败时不留 .part 半成品', async () => {
@@ -210,6 +227,45 @@ test('外部命令失败时不留 .part 半成品', async () => {
   const packageDir = join(output, 'a.md')
   assert.equal(existsSync(packageDir), true, '目录可以建出来')
   assert.deepEqual(readdirSync(packageDir), [], '不能留 .part 或半截 wav')
+})
+
+test('取消信号会终止外部命令，且不留 .part', async () => {
+  const root = makeTempDir()
+  writeFiles(root, { 'S01/a.md': '【林婉/愤怒】你来了。' })
+  const output = join(makeTempDir(), 'delivery')
+  const controller = new AbortController()
+  const timer = setTimeout(function () { controller.abort() }, 80)
+  try {
+    await assert.rejects(
+      runStage({
+        input: join(root, 'S01'),
+        output: output,
+        cwd: root,
+        apply: true,
+        engine: 'command',
+        engineCommand: '"' + process.execPath + '" -e "setTimeout(function(){}, 5000)" "{out}"',
+        signal: controller.signal,
+      }),
+      (error) => error.code === 'ENGINE_FAILED' && /取消/.test(error.message),
+    )
+  } finally {
+    clearTimeout(timer)
+  }
+  const packageDir = join(output, 'a.md')
+  assert.deepEqual(existsSync(packageDir) ? readdirSync(packageDir) : [], [])
+})
+
+test('交付单写不进去时抛 WRITE_FAILED 且不留 .part', async () => {
+  const root = makeTempDir()
+  writeFiles(root, { 'S01/a.md': '【林婉/愤怒】你来了。' })
+  const output = join(makeTempDir(), 'delivery')
+  // 把交付单的位置先占成一个目录，rename 会失败。
+  mkdirSync(join(output, 'S01', 'a.md', '_index.md'), { recursive: true })
+  await assert.rejects(
+    runStage({ input: root, output: output, cwd: root, apply: true, now: FIXED_NOW }),
+    (error) => error.code === 'WRITE_FAILED' && /_index\.md/.test(error.message),
+  )
+  assert.equal(existsSync(join(output, 'S01', 'a.md', '_index.md.part')), false)
 })
 
 test('voices 文件不存在 / JSON 坏了 -> VOICES_INVALID', async () => {

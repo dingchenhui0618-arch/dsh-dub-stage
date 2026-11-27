@@ -132,13 +132,14 @@ function Field(props) {
 function TrackRow(props) {
   const track = props.track
   const estimated = track.stats && track.stats.estimated === true
+  const levelNote = estimated ? '外部引擎在 dry-run 里不执行，落盘后才有真实电平' : undefined
   return h('tr', { className: estimated ? 'ds-estimated' : null },
     h('td', null, h('span', { className: 'ds-who' }, track.character)),
     h('td', null, track.emotion),
     h('td', { className: 'ds-num' }, String(track.lineCount)),
     h('td', { className: 'ds-num' }, formatDuration(track.stats && track.stats.durationMs)),
-    h('td', { className: 'ds-num' }, formatDbfs(track.stats && track.stats.rmsDbfs)),
-    h('td', { className: 'ds-num' }, formatDbfs(track.stats && track.stats.peakDbfs)),
+    h('td', { className: 'ds-num', title: levelNote }, estimated ? '—' : formatDbfs(track.stats && track.stats.rmsDbfs)),
+    h('td', { className: 'ds-num', title: levelNote }, estimated ? '—' : formatDbfs(track.stats && track.stats.peakDbfs)),
     h('td', null, h('span', { className: 'ds-path', title: track.absPath }, track.relPath)),
   )
 }
