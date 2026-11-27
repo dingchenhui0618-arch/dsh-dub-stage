@@ -86,4 +86,7 @@ test('单轨一行摘要标出估算', () => {
     stats: { durationMs: 1000, rmsDbfs: null, peakDbfs: null, estimated: true },
   })
   assert.match(estimated, /估算/)
+  // 估算不等于静音：没测过的电平写 —，不能写成「静音」那样像结论的值。
+  assert.match(estimated, /RMS —/)
+  assert.doesNotMatch(estimated, /静音/)
 })

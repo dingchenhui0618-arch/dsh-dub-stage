@@ -80,7 +80,19 @@ function render(value) {
 
 const input = join(root, 'fixtures', 'script-tree')
 const output = join(root, 'out', 'preview-delivery')
-const report = await runStage({
+
+// 会话计数只有真的跑过才敢显示：面板头部那句「试跑 N」在这里等于脚本实际调用的次数，
+// 不是手填的装饰值。所以每次 runStage 都过一遍这个包装。
+const counters = { runs: 0, dryRuns: 0, applied: 0 }
+async function stage(options) {
+  const result = await runStage(options)
+  counters.runs += 1
+  if (result.mode === 'applied') counters.applied += 1
+  else counters.dryRuns += 1
+  return result
+}
+
+const report = await stage({
   input: input,
   output: output,
   apply: false,
@@ -92,7 +104,7 @@ const report = await runStage({
 // 历史里放一条真实的落盘记录，面板上的「已落盘」徽标才是真数据而不是画上去的。
 // 写完立刻删掉，产物落在 gitignored 的 out/ 里。
 const appliedOutput = join(root, 'out', 'preview-applied')
-const applied = await runStage({
+const applied = await stage({
   input: join(input, 'S01', 'E01', '第1集-第2场.txt'),
   output: appliedOutput,
   apply: true,
@@ -118,7 +130,14 @@ const state = {
     sampleRate: 24000,
     include: ['.md', '.txt'],
   },
-  stats: { runs: 3, dryRuns: 2, applied: 1, failed: 0, tracks: report.totals.tracks + applied.totals.tracks, lastMs: report.ms },
+  stats: {
+    runs: counters.runs,
+    dryRuns: counters.dryRuns,
+    applied: counters.applied,
+    failed: 0,
+    tracks: report.totals.tracks + applied.totals.tracks,
+    lastMs: report.ms,
+  },
   latest: report,
   history: [hostInternals.summaryEntry(report), hostInternals.summaryEntry(applied)],
   safety: { applyRequiresConfirm: true, dryRunByDefault: true, notes: [] },

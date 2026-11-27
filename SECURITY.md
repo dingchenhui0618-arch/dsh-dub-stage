@@ -33,8 +33,10 @@ does not do. It was read from `src/host.js`, `src/stage.js`, `src/engine.js` and
   在 dry-run 里会被拒绝（`REPORT_NEEDS_APPLY`）。
 - 写 WAV 与交付单时，每个目标都经过 `safeJoin` 校验（跑出 `output` 根外直接 `ESCAPES_OUTPUT`）。
   **唯一例外**是 `--report <路径>`：那个路径是你自己显式给的文件，CLI 直接写它，不受 `output` 约束。
-- 每个文件先写 `<目标>.part` 再 rename 覆盖（Windows 的 MoveFileEx 带 REPLACE_EXISTING，不需要先删），
-  所以目标要么是旧内容、要么是新内容，不会出现半截；失败会清掉自己的 `.part`。
+- WAV 与交付单：每个文件先写 `<目标>.part` 再 rename 覆盖（Windows 的 MoveFileEx 带 REPLACE_EXISTING，
+  不需要先删），所以目标要么是旧内容、要么是新内容，不会出现半截；失败会清掉自己的 `.part`。
+  `--report` 那个 JSON 是例外——它直接 `writeFileSync` 覆盖，不是原子替换（报告丢了可以重跑，
+  为它多留一个 `.part` 不值得）。
 - **不删除任何用户文件**。重复落盘时包目录里计划外的 wav 只在报告里 warning，不会被清理；
   唯一会被删的是本次运行自己产生的 `.part` 中间文件。
 

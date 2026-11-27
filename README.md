@@ -174,7 +174,7 @@ out/S01/E01/第1集-第2场.txt/...
 
 ```sh
 node scripts/build.mjs   # 零依赖构建，产出 lib/（src/ 改完必须重新 build）
-node --test              # 144 个测试
+node --test              # 146 个测试
 node scripts/preview-panel.mjs          # 用真实 dry-run 的报告渲染面板预览
 node scripts/screenshot.mjs docs/panel-preview.html docs/panel.png 1048
 node scripts/preflight.mjs              # 推送前三步检查：密钥扫描 / .gitignore / 无关文件（CI 也跑密钥扫描）

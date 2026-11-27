@@ -1,6 +1,6 @@
 {
   "name": "dsh-dub-stage",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "engines": { "dsh": ">=0.2.1-rc.2 <0.3.0" },
   "description": "Short-drama dub delivery bench for DeepSeek Harness: split a script by character and emotion, render one track per role+emotion, keep the original file name / extension / directory tree, dry-run by default and write only with --apply, with per-track duration and loudness statistics.",
   "type": "module",

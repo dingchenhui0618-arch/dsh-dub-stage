@@ -127,14 +127,23 @@ export function formatDuration(durationMs) {
   return String(minutes) + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(1)
 }
 
-/** 控制台 / 交付单里的一行。 */
+/**
+ * 控制台 / 交付单里的一行。
+ *
+ * 估算轨没有真实电平，这里写 `—` 而不是 `静音`：静音是测出来的结论（RMS 真的在地板
+ * 以下），估算轨是「还没测」。两者混用会让人误以为已经量过。`formatDbfs` 保持
+ * 空值 ->「静音」的语义，因为调用它的地方都只传真实测量值。
+ */
 export function formatTrackLine(track) {
   const stats = track.stats || {}
   const marks = stats.estimated === true ? '（估算）' : ''
+  const level = function (value) {
+    return value === null || value === undefined || !Number.isFinite(value) ? '—' : formatDbfs(value)
+  }
   return [
     formatDuration(stats.durationMs),
-    'RMS ' + formatDbfs(stats.rmsDbfs),
-    '峰值 ' + formatDbfs(stats.peakDbfs),
+    'RMS ' + level(stats.rmsDbfs),
+    '峰值 ' + level(stats.peakDbfs),
   ].join(' · ') + marks
 }
 

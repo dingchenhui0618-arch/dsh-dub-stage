@@ -80,6 +80,15 @@ test('原文件名含非法字符时包目录名被替换并留 warning', () => 
   assert.equal(plan.packages[0].packageName, 'a_b.md')
   assert.equal(plan.warnings.length, 1)
   assert.match(plan.warnings[0].message, /包目录名已替换/)
+  assert.match(plan.warnings[0].message, /文件系统不允许的字符/)
+})
+
+test('只是连续空白被折叠时，warning 不诬陷成非法字符', () => {
+  const plan = planOf({ 'S01/a  b.md': '【林婉/愤怒】你来了。' })
+  assert.equal(plan.packages[0].packageName, 'a b.md')
+  assert.equal(plan.warnings.length, 1)
+  assert.match(plan.warnings[0].message, /连续空白/)
+  assert.doesNotMatch(plan.warnings[0].message, /不允许的字符/)
 })
 
 test('voices 覆盖生效，非法覆盖的 warning 收到计划里', () => {

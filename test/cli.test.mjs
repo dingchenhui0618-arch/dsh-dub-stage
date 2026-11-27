@@ -1,6 +1,6 @@
 // CLI：退出码、dry-run 默认、--apply 才落盘、--json / --report。
 import { strict as assert } from 'node:assert'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { main, parseArgs } from '../src/cli.js'
@@ -121,6 +121,23 @@ test('--quiet 只打一行结论', async () => {
   assert.equal(result.code, 0)
   assert.equal(result.out.trim().split('\n').length, 1)
   assert.match(result.out, /dry-run \| 1 个台词本 \| 2 轨/)
+})
+
+test('失败时 stderr 里带错误码，脚本能认', async () => {
+  const project = makeProject()
+  // 把交付单的位置先占成目录：写盘一定失败，走到 WRITE_FAILED 分支。
+  mkdirSync(join(project.output, 'S01', 'E01', '第1集.md', '_index.md'), { recursive: true })
+  const result = await run(['--in', project.input, '--out', project.output, '--apply'], project.root)
+  assert.equal(result.code, 2)
+  assert.match(result.err, /WRITE_FAILED/)
+  assert.match(result.err, /_index\.md/)
+
+  // 解析类错误同样带码，退出码仍是 3。
+  const empty = makeTempDir()
+  writeFiles(empty, { 'in/a.md': '（只有舞台指示）' })
+  const noDialogue = await run(['--in', join(empty, 'in'), '--out', join(makeTempDir(), 'o')], empty)
+  assert.equal(noDialogue.code, 3)
+  assert.match(noDialogue.err, /NO_DIALOGUE/)
 })
 
 test('数值参数不合法时返回 2', async () => {
