@@ -182,6 +182,8 @@ node scripts/preflight.mjs              # 推送前三步检查：密钥扫描 /
 
 测试覆盖：`script` 解析、`voices` 音色、`plan` 分轨与路径、`wav` 编解码、`stats` 统计口径、`synth` 合成确定性、`stage` dry-run/落盘/路径安全、`engine` 命令模板与失败路径、`cli` 退出码、`host` 工具与路由安全门、`client` 视图契约、`build` 产物冒烟。`lib/` 是构建产物，CI 会检查它与 `src/` 一致。
 
+验证到什么程度：CLI 与 `runStage` 是在真实文件系统上跑的（本机 Windows + CI 的 ubuntu/windows）；`host` 的工具与路由用假 `ctx` 验证（鉴权门、`confirm` 门、`stats.failed`），**没有**在本机 DSH 宿主里装成插件端到端点一遍；`docs/panel.png` 是真实 client 源码 + 真实 dry-run 报告渲染出来的整页面板，不是设计稿。
+
 ## 参考与不同
 
 - 插件骨架（零依赖构建、`cordis.patch.yml`、host/client 双半区、README、测试结构）照抄本机自己的 `dsh-warden`，没有搬运第三方代码。
