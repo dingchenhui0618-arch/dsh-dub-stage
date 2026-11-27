@@ -1,0 +1,18 @@
+{
+  "林婉": {
+    "pitch": 238,
+    "rate": 1.03,
+    "formants": [780, 1320, 2760],
+    "engineVoice": "zh-CN-XiaoxiaoNeural"
+  },
+  "陈默": {
+    "pitch": 112,
+    "rate": 0.95,
+    "formants": [560, 1080, 2380],
+    "engineVoice": "zh-CN-YunxiNeural"
+  },
+  "旁白": {
+    "pitch": 156,
+    "rate": 0.9
+  }
+}

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: node ${{ matrix.node }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+
+      # 构建是零依赖的（scripts/build.mjs 把 src/ 拷进 lib/），所以没有 npm install，
+      # 也没有任何安装脚本会在 runner 上执行。
+      - name: Build lib/ from src/
+        run: node scripts/build.mjs
+
+      # lib/ 入库是因为用户装的是预构建版本；src/ 改了没重新 build 会在这里红。
+      - name: lib/ matches src/
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain -- lib)" ]; then
+            git status --porcelain -- lib
+            echo "::error::lib/ is out of date - run node scripts/build.mjs and commit the result"
+            exit 1
+          fi
+
+      - name: Secret scan
+        run: node scripts/scan-secrets.mjs
+
+      - name: Unit tests
+        run: npm test
+
+      # dry-run 必须零写入，--apply 必须写出与原始文件名一致的包目录。
+      - name: CLI smoke (dry-run writes nothing, --apply writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/dub-stage-delivery"
+          node bin/dub-stage.mjs --in fixtures/script-tree --out "$OUT" --voices fixtures/voices.json --quiet
+          if [ -e "$OUT" ]; then
+            echo "::error::dry-run created the output directory"
+            exit 1
+          fi
+          node bin/dub-stage.mjs --in fixtures/script-tree --out "$OUT" --voices fixtures/voices.json --apply --quiet
+          test -f "$OUT/S01/E01/第1集-第1场.md/林婉-愤怒.wav"
+          test -f "$OUT/S01/E01/第1集-第1场.md/_index.md"

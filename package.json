@@ -1,0 +1,66 @@
+{
+  "name": "dsh-dub-stage",
+  "version": "0.1.0",
+  "engines": { "dsh": ">=0.2.1-rc.2 <0.3.0" },
+  "description": "Short-drama dub delivery bench for DeepSeek Harness: split a script by character and emotion, render one track per role+emotion, keep the original file name / extension / directory tree, dry-run by default and write only with --apply, with per-track duration and loudness statistics.",
+  "type": "module",
+  "main": "lib/index.js",
+  "bin": { "dub-stage": "bin/dub-stage.mjs" },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "bin",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ],
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dubbing",
+    "short-drama",
+    "voice",
+    "tts",
+    "audio",
+    "batch",
+    "dry-run"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dingchenhui0618-arch/dsh-dub-stage.git"
+  },
+  "homepage": "https://github.com/dingchenhui0618-arch/dsh-dub-stage#readme",
+  "bugs": {
+    "url": "https://github.com/dingchenhui0618-arch/dsh-dub-stage/issues"
+  },
+  "license": "MIT"
+}

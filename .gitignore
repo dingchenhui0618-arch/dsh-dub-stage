@@ -1,0 +1,24 @@
+node_modules/
+*.log
+
+# 本机凭据一律不入库
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.ssh/
+.credentials.yaml
+
+# 跑 CLI / 测试时随手生成的产物（交付目录由用户自己决定放哪里）
+/out/
+/sample-out/
+*.tmp
+*.part
+
+# 截图脚本的中间产物：PNG 入库，预览页由 scripts/preview-panel.mjs 重新生成
+/docs/panel-preview.html
